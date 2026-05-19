@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0f0f1e">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Mi Carrera">
+    <title>🎓 Mi Carrera PWA</title>
+
+    <!-- PWA: manifest e icono para iOS -->
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192.png">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- INPUT OCULTO PARA IMPORTAR JSON -->
+    <input type="file" id="import-file" accept=".json,application/json" style="display:none">
+
+    <!-- MODAL DE EDICIÓN -->
+    <div class="modal-overlay" id="modal-overlay" onclick="cerrarModal()"></div>
+    <div class="modal" id="modal">
+        <div class="modal-handle"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="modal-materia-nombre">Materia</h2>
+                <button class="modal-close" onclick="cerrarModal()">×</button>
+            </div>
+            <div class="modal-info" id="modal-info"></div>
+            <div>
+                <div class="modal-section-title">Estado</div>
+                <div class="estado-selector" id="estado-selector"></div>
+            </div>
+            <div>
+                <div class="modal-section-title">Nota</div>
+                <input type="number" class="nota-input" id="nota-input" min="0" max="5" step="0.1" placeholder="0.0">
+                <div class="nota-hint">Escala 0.0 - 5.0</div>
+            </div>
+            <div class="modal-actions">
+                <button class="modal-btn modal-btn-cancel" onclick="cerrarModal()">Cancelar</button>
+                <button class="modal-btn modal-btn-save" onclick="guardarCambios()">Guardar</button>
+            </div>
+            <div class="modal-actions" style="margin-top:0.5rem">
+                <button class="modal-btn modal-btn-delete" onclick="eliminarMateria()">🗑️ Eliminar materia</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE NUEVA MATERIA -->
+    <div class="modal-overlay" id="modal-nueva-overlay" onclick="cerrarModalNueva()"></div>
+    <div class="modal" id="modal-nueva">
+        <div class="modal-handle"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">Nueva materia</h2>
+                <button class="modal-close" onclick="cerrarModalNueva()">×</button>
+            </div>
+            <div>
+                <div class="modal-section-title">Nombre</div>
+                <input type="text" class="nota-input" id="nueva-nombre" placeholder="Ej: CONTABILIDAD I">
+            </div>
+            <div>
+                <div class="modal-section-title">Código (opcional)</div>
+                <input type="text" class="nota-input" id="nueva-codigo" placeholder="Ej: 240201500">
+            </div>
+            <div>
+                <div class="modal-section-title">Semestre</div>
+                <input type="number" class="nota-input" id="nueva-semestre" min="1" max="20" step="1" placeholder="1">
+            </div>
+            <div>
+                <div class="modal-section-title">Créditos</div>
+                <input type="number" class="nota-input" id="nueva-creditos" min="0" max="12" step="1" placeholder="3">
+            </div>
+            <div>
+                <div class="modal-section-title">Estado</div>
+                <div class="estado-selector" id="nueva-estado-selector"></div>
+            </div>
+            <div>
+                <div class="modal-section-title">Nota (opcional)</div>
+                <input type="number" class="nota-input" id="nueva-nota" min="0" max="5" step="0.1" placeholder="0.0">
+                <div class="nota-hint">Escala 0.0 - 5.0</div>
+            </div>
+            <div class="modal-actions">
+                <button class="modal-btn modal-btn-cancel" onclick="cerrarModalNueva()">Cancelar</button>
+                <button class="modal-btn modal-btn-save" onclick="crearMateria()">Crear</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- NAVBAR -->
+    <nav class="navbar">
+        <div class="navbar-container">
+            <div class="navbar-brand">
+                <div class="navbar-logo">🎓</div>
+                <div class="navbar-title">MI CARRERA</div>
+            </div>
+            <div class="navbar-menu">
+                <button class="navbar-btn" onclick="exportarDatos()"><span>💾</span><span>Exportar</span></button>
+                <button class="navbar-btn" onclick="importarDatos()"><span>📥</span><span>Importar</span></button>
+                <button class="navbar-btn" onclick="generarReporte()"><span>📊</span><span>Reporte</span></button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- HERO -->
+    <section class="hero">
+        <div class="hero-container">
+            <div class="hero-badge">✨ Contabilidad Pública</div>
+            <h1 class="hero-title">Mi Progreso Académico</h1>
+            <p class="hero-subtitle">Seguimiento inteligente de mi carrera</p>
+            <div class="hero-stats">
+                <div class="hero-stat"><div class="hero-stat-value" id="hero-materias">0</div><div class="hero-stat-label">Materias</div></div>
+                <div class="hero-stat"><div class="hero-stat-value" id="hero-creditos">0</div><div class="hero-stat-label">Créditos</div></div>
+                <div class="hero-stat"><div class="hero-stat-value" id="hero-promedio">0.0</div><div class="hero-stat-label">Promedio</div></div>
+                <div class="hero-stat"><div class="hero-stat-value" id="hero-progreso">0%</div><div class="hero-stat-label">Completado</div></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CONTAINER -->
+    <div class="container">
+        <section class="section">
+            <div class="filters"><div class="filters-grid" id="filters-grid"></div></div>
+        </section>
+
+        <section class="section"><div class="kpi-grid" id="kpi-grid"></div></section>
+
+        <section class="section">
+            <div class="charts-grid">
+                <div class="progress-circle-container">
+                    <div class="progress-circle">
+                        <svg class="progress-svg" viewBox="0 0 300 300">
+                            <defs>
+                                <linearGradient id="progressGradient">
+                                    <stop offset="0%" style="stop-color:#43e97b"/>
+                                    <stop offset="100%" style="stop-color:#38f9d7"/>
+                                </linearGradient>
+                            </defs>
+                            <circle class="progress-circle-bg" cx="150" cy="150" r="140"></circle>
+                            <circle class="progress-circle-fill" cx="150" cy="150" r="140" id="progress-circle-fill"></circle>
+                        </svg>
+                        <div class="progress-circle-text">
+                            <div class="progress-circle-value" id="progress-percentage">0%</div>
+                        </div>
+                    </div>
+                    <div class="progress-stats">
+                        <div><div class="progress-stat-value" id="prog-aprobados">0</div><div style="font-size:0.625rem;color:var(--text-muted)">Aprobados</div></div>
+                        <div><div class="progress-stat-value" id="prog-cursando">0</div><div style="font-size:0.625rem;color:var(--text-muted)">Cursando</div></div>
+                        <div><div class="progress-stat-value" id="prog-pendientes">0</div><div style="font-size:0.625rem;color:var(--text-muted)">Pendientes</div></div>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <div class="chart-title"><span>📊</span><span>Distribución</span></div>
+                        <button class="chart-btn" onclick="cambiarGrafico()" title="Cambiar tipo de gráfico">🍩</button>
+                    </div>
+                    <div class="chart-container"><canvas id="chart-distribucion"></canvas></div>
+                </div>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="chart-card">
+                <div class="chart-header">
+                    <div class="chart-title"><span>📈</span><span>Evolución</span></div>
+                </div>
+                <div class="chart-container"><canvas id="chart-tendencia"></canvas></div>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="materias-section">
+                <div class="section-header">
+                    <div class="section-title"><span>📚</span><span>Materias</span></div>
+                    <span id="materias-count" style="color:var(--text-muted)">0</span>
+                </div>
+                <div class="materias-controls">
+                    <div class="search-container">
+                        <span class="search-icon">🔍</span>
+                        <input type="text" class="search-input" id="search-input" placeholder="Buscar..." onkeyup="buscarMaterias()">
+                    </div>
+                    <button class="sort-btn active" onclick="ordenar('semestre', event)">📅 Semestre</button>
+                    <button class="sort-btn" onclick="ordenar('nota', event)">⭐ Nota</button>
+                    <button class="sort-btn sort-btn-add" onclick="abrirModalNueva()">➕ Agregar</button>
+                </div>
+                <div class="materias-cards" id="materias-cards"></div>
+                <div class="table-container">
+                    <table class="materias-table">
+                        <thead>
+                            <tr><th>Sem</th><th>Código</th><th>Materia</th><th>Créd</th><th>Estado</th><th>Nota</th></tr>
+                        </thead>
+                        <tbody id="materias-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
